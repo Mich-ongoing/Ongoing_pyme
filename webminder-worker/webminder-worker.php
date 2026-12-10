@@ -3,7 +3,7 @@
  * Plugin Name: Ongoing - Mantenimiento Web
  * Plugin URI:  https://ongoing.es
  * Description: Este plugin permite la gestión eficiente y segura del servicio de mantenimiento web prestado por ONGOING DIGITAL SL a su sitio web según los servicios contratados.
- * Version:     2.14.0
+ * Version:     2.15.0
  * Author:      ONGOING DIGITAL SL
  * Author URI:  https://ongoing.es
  * License:     GPL2
@@ -29,7 +29,7 @@ define('ONGOING_WEBMINDER_LOADED', true);
 
 class WebminderAgent {
 
-    const VERSION = '2.14.0';
+    const VERSION = '2.15.0';
     const API_NAMESPACE = 'webminder/v1';
     const TEXT_DOMAIN = 'ongoing-webminder';
     const DB_CLEAN_MAX_POSTS = 500; // tope de posts borrados por request (evita timeout/WSOD)
@@ -989,6 +989,15 @@ class WebminderAgent {
         }
         if (in_array($accion, ['usuarios', 'desbloquear', 'admin'], true)) {
             return $this->cerrojo_usuarios($accion, $p);
+        }
+        if ($accion === 'app_passwords') {
+            if (!function_exists('cerrojo_permitir_ap')) {
+                return new \WP_Error('no_cerrojo', 'La excepción de contraseñas de aplicación necesita Cerrojo 1.9.5: actualízalo primero.', ['status' => 404]);
+            }
+            // Activarla exige firma del panel (la comprueba Cerrojo); quitarla, no.
+            return cerrojo_permitir_ap(!empty($p['permitir']), (string) ($p['firma'] ?? ''))
+                ? rest_ensure_response(['success' => true, 'cerrojo' => $this->cerrojo_info()])
+                : new \WP_Error('firma', 'Cerrojo no aceptó la firma de la excepción.', ['status' => 403]);
         }
         if ($accion === 'restaurar') {
             if (!function_exists('cerrojo_restaurar_plugin')) {

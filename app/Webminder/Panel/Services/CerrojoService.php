@@ -80,6 +80,23 @@ class CerrojoService
         return 'cerrojo|restaurar|' . strtolower($host) . '|' . $plugin . '|' . $hasta;
     }
 
+    /** Mismo formato que cerrojo_mensaje_ap() en el plugin. */
+    public static function mensajeAppPasswords(string $host): string
+    {
+        return 'cerrojo|app_passwords|' . strtolower($host);
+    }
+
+    /** Activa o quita la excepción de contraseñas de aplicación (Cerrojo 1.9.5 y worker 2.15). Activarla va firmado. */
+    public function appPasswords(SitioWeb $sitio, bool $permitir): array
+    {
+        $host = self::estado($sitio)['host'] ?? (string) parse_url($sitio->url, PHP_URL_HOST);
+        $r = $this->agente->hacerPeticion($sitio, 'cerrojo', ['accion' => 'app_passwords', 'permitir' => $permitir]
+            + ($permitir ? ['firma' => InjertoService::firmarMensaje(self::mensajeAppPasswords($host))] : []));
+        $this->agente->obtenerStatus($sitio);
+
+        return $r;
+    }
+
     /** Devuelve un plugin apartado por error y lo da por conocido (Cerrojo 1.9.4 y worker 2.14). Firmado: añade código a la web. */
     public function restaurar(SitioWeb $sitio, string $plugin): array
     {

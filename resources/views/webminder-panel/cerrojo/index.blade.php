@@ -80,6 +80,23 @@
                                 @if(!empty($c['copia_plugins']))
                                     <p class="text-xs text-amber-300">En plugins/cerrojo hay la {{ $c['copia_plugins'] }}, pero carga la de mu-plugins. Desde la 1.5.1 se cambia sola al visitar la web; si no, súbela a mu-plugins.</p>
                                 @endif
+                                @if(isset($c['app_passwords']))
+                                    <div class="text-xs mt-2 text-slate-400">Contraseñas de aplicación:
+                                        @if($c['app_passwords'] === 'wp-config')
+                                            <span class="text-amber-300">permitidas en wp-config</span>
+                                        @elseif($worker && version_compare($worker, '2.15.0', '>='))
+                                            @php $ap = $c['app_passwords'] === 'panel'; @endphp
+                                            <form method="POST" action="{{ route('webminder-panel.cerrojo.app-passwords', $sitio) }}" class="inline" @unless($ap) onsubmit="return confirm('¿Permitir contraseñas de aplicación? Cerrojo dejará de borrarlas: hazlo solo si una app (Zapier, app móvil…) las necesita.')" @endunless>
+                                                @csrf
+                                                <input type="hidden" name="permitir" value="{{ $ap ? 0 : 1 }}">
+                                                <span class="{{ $ap ? 'text-amber-300' : 'text-emerald-400' }}">{{ $ap ? 'permitidas' : 'vetadas' }}</span>
+                                                · <button class="underline hover:text-slate-200">{{ $ap ? 'vetar' : 'permitir' }}</button>
+                                            </form>
+                                        @else
+                                            <span class="text-emerald-400">vetadas</span> · <span class="text-slate-500">cambiarlo necesita worker 2.15</span>
+                                        @endif
+                                    </div>
+                                @endif
                             </td>
                             <td class="p-4">
                                 @if(!$worker_ok)

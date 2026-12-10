@@ -1032,6 +1032,25 @@ class WebminderPanelTest extends TestCase
         $this->assertSame('cerrojo|restaurar|www.acme.test|plugins/x|123', CerrojoService::mensajeRestaurar('WWW.acme.test', 'plugins/x', 123));
     }
 
+    public function test_las_contrasenas_de_aplicacion_se_permiten_con_firma_y_se_vetan_sin_ella(): void
+    {
+        $publica = $this->clavesInjerto();
+        $this->estadoCerrojo($this->sitio, ['installed' => true, 'version' => '1.9.5', 'mu_plugin' => true, 'pending' => 0, 'permiso_hasta' => 0, 'host' => 'www.acme.test', 'apartados' => [], 'app_passwords' => 'no'], '2.15.0');
+        Http::fake(['acme.test/*' => Http::response(['success' => true])]);
+        $usuario = User::factory()->create();
+
+        $this->assertStringContainsString('vetadas', $this->actingAs($usuario)->get(route('webminder-panel.cerrojo.index'))->assertOk()->getContent());
+
+        $this->actingAs($usuario)->post(route('webminder-panel.cerrojo.app-passwords', $this->sitio), ['permitir' => 1])->assertSessionHas('success');
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/cerrojo') && $r['accion'] === 'app_passwords' && $r['permitir'] === true
+            && sodium_crypto_sign_verify_detached(base64_decode($r['firma']), CerrojoService::mensajeAppPasswords('www.acme.test'), $publica));
+
+        $this->actingAs($usuario)->post(route('webminder-panel.cerrojo.app-passwords', $this->sitio), ['permitir' => 0])->assertSessionHas('success');
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/cerrojo') && $r['accion'] === 'app_passwords' && $r['permitir'] === false && !isset($r['firma']));
+        // Mismo formato que cerrojo_mensaje_ap() en el plugin
+        $this->assertSame('cerrojo|app_passwords|www.acme.test', CerrojoService::mensajeAppPasswords('WWW.acme.test'));
+    }
+
     public function test_la_pagina_de_cerrojo_muestra_version_permiso_y_apartados(): void
     {
         $this->cerrojoEnPanel('1.5.0');

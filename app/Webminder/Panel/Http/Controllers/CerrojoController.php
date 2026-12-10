@@ -140,6 +140,14 @@ class CerrojoController
         return $this->responder(fn () => $this->cerrojo->restaurar($sitio, $plugin), "{$plugin} devuelto en {$sitio->nombre}: Cerrojo ya confía en él. Si no está activo, actívalo en Plugins.");
     }
 
+    public function appPasswords(Request $request, SitioWeb $sitio): RedirectResponse
+    {
+        $permitir = $request->boolean('permitir');
+
+        return $this->responder(fn () => $this->cerrojo->appPasswords($sitio, $permitir),
+            'Contraseñas de aplicación ' . ($permitir ? 'permitidas' : 'vetadas de nuevo') . " en {$sitio->nombre}.");
+    }
+
     private function responder(callable $accion, string $hecho): RedirectResponse
     {
         try {
