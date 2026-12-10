@@ -18,6 +18,7 @@ use App\Webminder\Panel\Jobs\RevertirItem;
 use App\Webminder\Panel\Jobs\InstalarCerrojo;
 use App\Webminder\Panel\Models\EstadoSitio;
 use App\Webminder\Panel\Services\CerrojoService;
+use App\Webminder\Panel\Services\UrlscanService;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -508,6 +509,34 @@ class WebminderPanelTest extends TestCase
         $this->assertCount(1, $correos);
         $this->assertStringContainsString('falso Cloudflare', $correos[0]->getSubject());
         $this->assertStringContainsString('direcciones cifradas (XOR)', $correos[0]->getTextBody());
+    }
+
+    public function test_urlscan_avisa_con_captura_si_la_portada_llama_a_la_blockchain_y_no_repite_en_una_semana(): void
+    {
+        config(['services.avisos.email' => 'yo@ongoing.test', 'mail.from.address' => 'watch@ongoing.test', 'services.urlscan.clave' => 'k']);
+        Http::fake([
+            'urlscan.io/api/v1/scan/' => Http::response(['uuid' => 'u-1']),
+            'urlscan.io/api/v1/result/u-1/' => Http::response(['page' => ['url' => 'https://www.acme.test/', 'title' => 'Acme'],
+                'lists' => ['domains' => ['www.acme.test', 'bsc-testnet-rpc.publicnode.com']]]),
+            'urlscan.io/dom/u-1/' => Http::response('<html><title>Acme</title></html>'),
+            'urlscan.io/screenshots/u-1.png' => Http::response('PNG'),
+        ]);
+
+        $this->artisan('webminder:urlscan')->assertSuccessful();
+        $this->artisan('webminder:urlscan')->assertSuccessful(); // la misma semana no se vuelve a escanear
+
+        $correos = $this->correos();
+        $this->assertCount(1, $correos);
+        $this->assertStringContainsString('urlscan ve un hackeo', $correos[0]->getSubject());
+        $this->assertStringContainsString('bsc-testnet-rpc.publicnode.com', $correos[0]->getTextBody());
+        $this->assertCount(1, $correos[0]->getAttachments());
+        Http::assertSentCount(4);
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/scan/') && $r['visibility'] === 'private');
+
+        // Reglas de la portada: limpia, enlaces ocultos y redirección a un casino
+        $this->assertNull(UrlscanService::hackeo('acme.test', ['page' => ['url' => 'https://acme.test/', 'title' => 'Casino de Madrid (club)']], '<p>hola</p>'));
+        $this->assertStringContainsString('ocultos', UrlscanService::hackeo('acme.test', [], '<div style="position: absolute; left: -7689px;">Juega <a href="https://x.cl/">fortunazo</a> casino</div>'));
+        $this->assertStringContainsString('redirige', UrlscanService::hackeo('acme.test', ['page' => ['url' => 'https://casino-x.top/', 'title' => 'Casino']], ''));
     }
 
     public function test_las_pantallas_del_panel_cargan(): void

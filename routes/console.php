@@ -240,6 +240,15 @@ Artisan::command('webminder:expuestos', function () {
     $this->info(count($lineas) . ' avisos nuevos.');
 })->purpose('Avisa de .env, .git, debug.log, copias de wp-config o volcados .sql descargables');
 
+Artisan::command('webminder:urlscan {cuantas=7}', function (int $cuantas) {
+    if (!\App\Webminder\Panel\Services\UrlscanService::activo()) {
+        return $this->warn('Falta WEBMINDER_URLSCAN_CLAVE en el .env');
+    }
+    foreach (\App\Webminder\Panel\Services\UrlscanService::revisar($cuantas) as $nombre => $motivo) {
+        $this->line(($motivo ? 'HACKEO ' : 'ok     ') . $nombre . ($motivo ? " — {$motivo}" : ''));
+    }
+})->purpose('Abre en urlscan.io (privado) la portada de las webs que llevan una semana sin revisar y avisa si ve un hackeo');
+
 // Plesk: un solo cron "* * * * * php artisan schedule:run"
 Schedule::command('queue:work --stop-when-empty --max-time=3500 --timeout=3600')->everyMinute()->withoutOverlapping(70)->runInBackground();
 Schedule::command('webminder:verificar')->hourly()->withoutOverlapping();
@@ -249,6 +258,7 @@ Schedule::command('webminder:nocturna')->dailyAt('23:00')->timezone('Europe/Madr
 Schedule::command('webminder:vulnerabilidades')->dailyAt('07:00')->timezone('Europe/Madrid')->withoutOverlapping(60)
     ->when(fn () => (bool) config('services.wordfence.clave'));
 Schedule::command('webminder:expuestos')->dailyAt('07:30')->timezone('Europe/Madrid')->withoutOverlapping(60)->runInBackground();
+Schedule::command('webminder:urlscan')->dailyAt('07:45')->timezone('Europe/Madrid')->withoutOverlapping(60)->runInBackground();
 // Capturas de la comparación visual: 30 días (las copias para revertir en el sitio duran 7)
 Schedule::call(fn () => \App\Webminder\Panel\Models\Ejecucion::where('created_at', '<', now()->subDays(30))->pluck('id')
     ->each(fn ($id) => \Illuminate\Support\Facades\Storage::disk('local')->deleteDirectory(\App\Webminder\Panel\Services\CapturasService::ruta($id))))->daily();

@@ -34,6 +34,11 @@ return [
         'token' => env('WEBMINDER_CF_TOKEN'),
     ],
 
+    // urlscan.io: revisión semanal de cada portada con un navegador de fuera (escaneos privados, 50/día en la cuenta gratuita)
+    'urlscan' => [
+        'clave' => env('WEBMINDER_URLSCAN_CLAVE'),
+    ],
+
     // watchWP: a quién llegan los avisos de caída y el informe nocturno
     'avisos' => [
         'email' => env('WEBMINDER_AVISOS_EMAIL'),

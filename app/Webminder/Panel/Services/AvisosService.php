@@ -8,8 +8,8 @@ use Illuminate\Support\Facades\Mail;
 /** Correos de watchWP: caídas, lotes cortados e informe nocturno. */
 class AvisosService
 {
-    /** Sin $html se maqueta el texto con la plantilla de aviso; el texto va siempre como alternativa. */
-    public static function enviar(string $asunto, string $texto, ?string $html = null): void
+    /** Sin $html se maqueta el texto con la plantilla de aviso; el texto va siempre como alternativa. $adjuntos: [nombre => contenido]. */
+    public static function enviar(string $asunto, string $texto, ?string $html = null, array $adjuntos = []): void
     {
         $para = config('services.avisos.email');
         if (!$para) {
@@ -25,10 +25,13 @@ class AvisosService
             $html = null;
         }
         try {
-            Mail::raw($texto, function ($m) use ($para, $asunto, $html) {
+            Mail::raw($texto, function ($m) use ($para, $asunto, $html, $adjuntos) {
                 $m->to($para)->subject("watchWP · {$asunto}");
                 if ($html) {
                     $m->html($html);
+                }
+                foreach ($adjuntos as $nombre => $contenido) {
+                    $m->attachData($contenido, $nombre);
                 }
             });
         } catch (\Throwable $e) {
