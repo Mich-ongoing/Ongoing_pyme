@@ -539,19 +539,17 @@ class WebminderPanelTest extends TestCase
         $this->assertStringContainsString('redirige', UrlscanService::hackeo('acme.test', ['page' => ['url' => 'https://casino-x.top/', 'title' => 'Casino']], ''));
     }
 
-    public function test_reputacion_avisa_solo_de_las_marcas_nuevas_de_virustotal_y_google(): void
+    public function test_reputacion_avisa_solo_de_las_marcas_nuevas_de_virustotal(): void
     {
         Sleep::fake();
         config(['services.avisos.email' => 'yo@ongoing.test', 'mail.from.address' => 'watch@ongoing.test',
-            'services.virustotal.clave' => 'vt', 'services.webrisk.clave' => 'wr']);
+            'services.virustotal.clave' => 'vt']);
         $vt = fn (array $malos) => Http::response(['data' => ['attributes' => ['last_analysis_results' => array_merge(
             ['Google Safebrowsing' => ['category' => 'harmless', 'result' => 'clean']], $malos)]]]);
         Http::fakeSequence('www.virustotal.com/*')
             ->pushResponse($vt(['Sophos' => ['category' => 'malicious', 'result' => 'malware']]))
             ->pushResponse($vt(['Sophos' => ['category' => 'malicious', 'result' => 'malware']]))
             ->pushResponse($vt(['Sophos' => ['category' => 'malicious', 'result' => 'malware'], 'Forcepoint ThreatSeeker' => ['category' => 'suspicious', 'result' => 'suspicious']]));
-        Http::fakeSequence('webrisk.googleapis.com/*')->push([])->push([])->push([])
-            ->push(['threat' => ['threatTypes' => ['SOCIAL_ENGINEERING']]]);
 
         $this->artisan('webminder:reputacion')->assertSuccessful();
         $this->artisan('webminder:reputacion')->assertSuccessful(); // mismas marcas: no repite
@@ -563,7 +561,6 @@ class WebminderPanelTest extends TestCase
         $this->assertStringContainsString('Forcepoint ThreatSeeker', $correos[1]->getTextBody());
         $this->assertStringNotContainsString('Sophos', $correos[1]->getTextBody());
 
-        $this->assertSame(['SOCIAL_ENGINEERING'], \App\Webminder\Panel\Services\ReputacionService::webrisk('https://acme.test/'));
     }
 
     public function test_las_pantallas_del_panel_cargan(): void

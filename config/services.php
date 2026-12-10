@@ -39,12 +39,9 @@ return [
         'clave' => env('WEBMINDER_URLSCAN_CLAVE'),
     ],
 
-    // ¿La marcan como peligrosa? VirusTotal (cuenta gratuita: 4/min, 500/día) y Google Web Risk (Safe Browsing comercial)
+    // ¿La marcan como peligrosa? VirusTotal (cuenta gratuita: 4/min, 500/día)
     'virustotal' => [
         'clave' => env('WEBMINDER_VIRUSTOTAL_CLAVE'),
-    ],
-    'webrisk' => [
-        'clave' => env('WEBMINDER_WEBRISK_CLAVE'),
     ],
 
     // watchWP: a quién llegan los avisos de caída y el informe nocturno

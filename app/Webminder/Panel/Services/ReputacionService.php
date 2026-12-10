@@ -8,8 +8,8 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 
 /**
- * ¿Alguien marca la web como peligrosa? VirusTotal (antivirus y listas negras: lo de gbisterenergy con Sophos)
- * y Google Web Risk (lo que pone la pantalla roja de Chrome; la versión comercial de Safe Browsing).
+ * ¿Algún antivirus o lista negra marca la web como peligrosa? VirusTotal (lo de gbisterenergy con Sophos).
+ * Google Web Risk se descartó el 10-dic (pide facturación en Google Cloud).
  */
 class ReputacionService
 {
@@ -35,19 +35,6 @@ class ReputacionService
         return $motores;
     }
 
-    /** Amenazas de Google Web Risk para la URL (MALWARE, SOCIAL_ENGINEERING…); null si no hay clave o falla. */
-    public static function webrisk(string $url): ?array
-    {
-        if (!config('services.webrisk.clave')) {
-            return null;
-        }
-        $q = 'threatTypes=MALWARE&threatTypes=SOCIAL_ENGINEERING&threatTypes=UNWANTED_SOFTWARE&uri=' . urlencode($url)
-            . '&key=' . urlencode(config('services.webrisk.clave'));
-        $r = Http::timeout(30)->get("https://webrisk.googleapis.com/v1/uris:search?{$q}");
-
-        return $r->successful() ? ($r->json('threat.threatTypes') ?? []) : null;
-    }
-
     /** Revisa todas las webs activas; devuelve las líneas de aviso de lo que es NUEVO desde la última vez. */
     public static function revisar(int $pausaVirusTotal = 16): array
     {
@@ -57,7 +44,7 @@ class ReputacionService
             if ($i && config('services.virustotal.clave')) {
                 Sleep::for($pausaVirusTotal)->seconds(); // cuenta gratuita: 4 consultas por minuto
             }
-            foreach (['VirusTotal' => self::virustotal($dominio), 'Google' => self::webrisk($sitio->url)] as $fuente => $marcas) {
+            foreach (['VirusTotal' => self::virustotal($dominio)] as $fuente => $marcas) {
                 if ($marcas === null) {
                     continue; // sin clave o el servicio falló: no se toca lo apuntado
                 }
