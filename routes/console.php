@@ -249,6 +249,21 @@ Artisan::command('webminder:urlscan {cuantas=7}', function (int $cuantas) {
     }
 })->purpose('Abre en urlscan.io (privado) la portada de las webs que llevan una semana sin revisar y avisa si ve un hackeo');
 
+Artisan::command('webminder:reputacion', function () {
+    if (!config('services.virustotal.clave') && !config('services.webrisk.clave')) {
+        return $this->warn('Falta WEBMINDER_VIRUSTOTAL_CLAVE y WEBMINDER_WEBRISK_CLAVE en el .env');
+    }
+    $avisos = \App\Webminder\Panel\Services\ReputacionService::revisar();
+    if ($avisos) {
+        \App\Webminder\Panel\Services\AvisosService::enviar('🚨 ' . count($avisos) . ' web(s) marcadas como peligrosas', implode("\n", $avisos)
+            . "\n\nVirusTotal: algún antivirus o lista negra marca el dominio (los navegadores y cortafuegos de empresa pueden bloquearlo). "
+            . "Google: Chrome enseña la pantalla roja y la web puede caer en los resultados.\n\n"
+            . "Qué hacer: limpiar la web (Cerrojo → Limpiar en watchWP) y, cuando esté limpia, pedir la revisión: en Search Console "
+            . "(Problemas de seguridad → Solicitar revisión) para Google, y a cada antivirus desde su formulario de falso positivo.");
+    }
+    $this->info(count($avisos) . ' avisos nuevos.');
+})->purpose('Avisa si VirusTotal o Google (Web Risk) empiezan a marcar alguna web como peligrosa');
+
 // Plesk: un solo cron "* * * * * php artisan schedule:run"
 Schedule::command('queue:work --stop-when-empty --max-time=3500 --timeout=3600')->everyMinute()->withoutOverlapping(70)->runInBackground();
 Schedule::command('webminder:verificar')->hourly()->withoutOverlapping();
@@ -259,6 +274,7 @@ Schedule::command('webminder:vulnerabilidades')->dailyAt('07:00')->timezone('Eur
     ->when(fn () => (bool) config('services.wordfence.clave'));
 Schedule::command('webminder:expuestos')->dailyAt('07:30')->timezone('Europe/Madrid')->withoutOverlapping(60)->runInBackground();
 Schedule::command('webminder:urlscan')->dailyAt('07:45')->timezone('Europe/Madrid')->withoutOverlapping(60)->runInBackground();
+Schedule::command('webminder:reputacion')->dailyAt('08:00')->timezone('Europe/Madrid')->withoutOverlapping(60)->runInBackground();
 // Capturas de la comparación visual: 30 días (las copias para revertir en el sitio duran 7)
 Schedule::call(fn () => \App\Webminder\Panel\Models\Ejecucion::where('created_at', '<', now()->subDays(30))->pluck('id')
     ->each(fn ($id) => \Illuminate\Support\Facades\Storage::disk('local')->deleteDirectory(\App\Webminder\Panel\Services\CapturasService::ruta($id))))->daily();
