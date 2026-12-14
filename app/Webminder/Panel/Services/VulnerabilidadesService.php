@@ -22,6 +22,20 @@ class VulnerabilidadesService
         '9fda5e15-fdf9-4b67-93d3-2dbfa94aefe9', // núcleo, todas las versiones: wp_signups.activation_key en claro
     ];
 
+    /**
+     * Cadenas de suministro comprometidas que el feed puede tardar en traer o no traer nunca (no son un fallo
+     * del código). Mismo formato que el índice; se suman a lo del feed en deSitio().
+     */
+    public const CAMPANAS = [
+        'plugin:popup-maker' => [[
+            'id' => 'campana-popup-maker-2026-12',
+            'titulo' => 'Feed de avisos envenenado (dic-2026): actualizar SIN abrir wp-admin; revisar admins ocultos y el plugin wp-uploads-manager',
+            'rangos' => [['from_version' => '1.17.1', 'from_inclusive' => true, 'to_version' => '1.24.0', 'to_inclusive' => true]],
+            'arreglado' => ['1.25.0'],
+            'url' => 'https://www.wordfence.com/blog/2026/12/popup-maker-supply-chain-compromise/',
+        ]],
+    ];
+
     public static function indice(): string
     {
         return storage_path('app/vulnerabilidades.json');
@@ -148,7 +162,7 @@ class VulnerabilidadesService
         $indice = $this->cargado ??= is_file(self::indice()) ? (json_decode((string) file_get_contents(self::indice()), true) ?: []) : [];
         $out = [];
         foreach ($this->componentes($sitio->estadoActual()) as $c) {
-            foreach ($indice[$c['clave']] ?? [] as $v) {
+            foreach ([...$indice[$c['clave']] ?? [], ...self::CAMPANAS[$c['clave']] ?? []] as $v) {
                 if ($c['version'] !== '' && !in_array($v['id'], self::IGNORADOS, true) && self::afecta($c['version'], $v['rangos'])) {
                     $out[] = $c + $v;
                 }

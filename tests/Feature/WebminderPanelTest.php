@@ -1143,7 +1143,8 @@ class WebminderPanelTest extends TestCase
         EstadoSitio::create(['sitio_id' => $this->sitio->id, 'estado' => 'online', 'metricas' => [], 'codigo_http' => 200, 'tiempo_respuesta_ms' => 0, 'datos' => [
             'wp_version' => '6.8.1',
             'plugins_list' => [['file' => 'akismet/akismet.php', 'name' => 'Akismet', 'version' => '4.9', 'author' => '', 'active' => true, 'update_available' => false, 'new_version' => null],
-                ['file' => 'hola.php', 'name' => 'Hola', 'version' => '1.0', 'author' => '', 'active' => true, 'update_available' => false, 'new_version' => null]],
+                ['file' => 'hola.php', 'name' => 'Hola', 'version' => '1.0', 'author' => '', 'active' => true, 'update_available' => false, 'new_version' => null],
+                ['file' => 'popup-maker/popup-maker.php', 'name' => 'Popup Maker', 'version' => '1.24.0', 'author' => '', 'active' => true, 'update_available' => false, 'new_version' => null]],
             'themes' => [['slug' => 'astra', 'name' => 'Astra', 'version' => '4.1.0']],
         ]]);
         $sw = fn ($tipo, $slug, $desde, $hasta, $incl, $arreglo = []) => ['type' => $tipo, 'slug' => $slug, 'patched_versions' => $arreglo,
@@ -1168,11 +1169,12 @@ class WebminderPanelTest extends TestCase
         $correos = $this->correos();
         $this->assertCount(1, $correos); // la segunda vuelta no repite
         $texto = $correos[0]->getTextBody();
-        $this->assertStringContainsString('4 fallos de seguridad: 3 cosas que actualizar en 1 webs', $correos[0]->getSubject());
+        $this->assertStringContainsString('5 fallos de seguridad: 4 cosas que actualizar en 1 webs', $correos[0]->getSubject());
         $this->assertStringContainsString('Escalada {de} privilegios "admin"', $texto);
         $this->assertStringContainsString('Akismet 4.9 → actualizar a la 5.0.1 o superior', $texto); // dos fallos, una línea, la versión más alta
         $this->assertStringContainsString('CSRF', $texto);
         $this->assertStringNotContainsString('All Known Versions', $texto);
+        $this->assertStringContainsString('Popup Maker 1.24.0 → actualizar a la 1.25.0 o superior', $texto); // campaña, aunque el feed no la traiga
         $this->assertStringContainsString('SIN ARREGLO', $texto); // Hola 1.0
         $this->assertStringContainsString('SSRF', $texto);
         $this->assertStringNotContainsString('viejo', $texto);
