@@ -1197,12 +1197,14 @@ class WebminderPanelTest extends TestCase
             "$base/.git/HEAD" => Http::response("ref: refs/heads/main\n"),
             "$base/wp-config.php.bak" => Http::response("<?php\ndefine( 'DB_PASSWORD', 'x' );"),
             "$base/.env" => Http::response('<html><body>Portada con DB_PASSWORD en un post</body></html>'), // web que da 200 a todo
+            "$base/wp-content/webtoffee_export/Usuarios%20Ongoing.csv" => Http::response("ID,user_login,user_pass\n1,admin,\$P\$x"),
+            "$base/wp-content/webtoffee_export/pedidos.csv" => Http::response('<!DOCTYPE html><html>portada</html>'),
             "$base/*" => Http::response('No encontrado', 404),
         ]);
 
         $this->artisan('webminder:expuestos')->assertSuccessful(); // sin worker 2.13 no pide nada
         Http::assertNothingSent();
-        EstadoSitio::create(['sitio_id' => $this->sitio->id, 'estado' => 'online', 'datos' => ['expuestos' => ['.git/HEAD', 'wp-config.php.bak', '.env']], 'metricas' => [], 'codigo_http' => 200, 'tiempo_respuesta_ms' => 0]);
+        EstadoSitio::create(['sitio_id' => $this->sitio->id, 'estado' => 'online', 'datos' => ['expuestos' => ['.git/HEAD', 'wp-config.php.bak', '.env', 'wp-content/webtoffee_export/Usuarios Ongoing.csv', 'wp-content/webtoffee_export/pedidos.csv']], 'metricas' => [], 'codigo_http' => 200, 'tiempo_respuesta_ms' => 0]);
 
         $this->artisan('webminder:expuestos')->assertSuccessful();
         $this->artisan('webminder:expuestos')->assertSuccessful();
@@ -1214,5 +1216,7 @@ class WebminderPanelTest extends TestCase
         $this->assertStringContainsString("$base/.git/HEAD", $texto);
         $this->assertStringContainsString("$base/wp-config.php.bak", $texto);
         $this->assertStringNotContainsString("$base/.env", $texto);
+        $this->assertStringContainsString("$base/wp-content/webtoffee_export/Usuarios%20Ongoing.csv", $texto);
+        $this->assertStringNotContainsString('pedidos.csv', $texto); // da la portada, no el CSV
     }
 }

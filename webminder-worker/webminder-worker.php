@@ -3,7 +3,7 @@
  * Plugin Name: Ongoing - Mantenimiento Web
  * Plugin URI:  https://ongoing.es
  * Description: Este plugin permite la gestión eficiente y segura del servicio de mantenimiento web prestado por ONGOING DIGITAL SL a su sitio web según los servicios contratados.
- * Version:     2.15.0
+ * Version:     2.16.0
  * Author:      ONGOING DIGITAL SL
  * Author URI:  https://ongoing.es
  * License:     GPL2
@@ -29,7 +29,7 @@ define('ONGOING_WEBMINDER_LOADED', true);
 
 class WebminderAgent {
 
-    const VERSION = '2.15.0';
+    const VERSION = '2.16.0';
     const API_NAMESPACE = 'webminder/v1';
     const TEXT_DOMAIN = 'ongoing-webminder';
     const DB_CLEAN_MAX_POSTS = 500; // tope de posts borrados por request (evita timeout/WSOD)
@@ -1895,7 +1895,16 @@ class WebminderAgent {
     private function archivos_expuestos() {
         $rutas = ['.env', '.git/HEAD', 'wp-content/debug.log', 'debug.log', 'wp-config.php.bak', 'wp-config.php.old',
             'wp-config.php.save', 'wp-config.php~', 'wp-config.bak', 'wp-config.txt', 'backup.sql', 'database.sql', 'dump.sql'];
-        return array_values(array_filter($rutas, function ($r) { return @is_file(ABSPATH . $r); }));
+        $hay = array_values(array_filter($rutas, function ($r) { return @is_file(ABSPATH . $r); }));
+        // Exportaciones de WebToffee (usuarios con hashes, pedidos…): se quedan en la web aunque se borre el plugin (ongoing.es, 14-dic).
+        foreach (['wp-content/webtoffee_export', 'wp-content/uploads/webtoffee_export'] as $d) {
+            foreach ((array) @glob(ABSPATH . $d . '/*') as $f) {
+                if (preg_match('/\.(csv|xml|json)$/i', $f) && @is_file($f)) {
+                    $hay[] = $d . '/' . basename($f);
+                }
+            }
+        }
+        return array_slice($hay, 0, 50);
     }
 
     /**

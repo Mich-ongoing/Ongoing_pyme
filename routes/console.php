@@ -219,8 +219,13 @@ Artisan::command('webminder:expuestos', function () {
         if (!is_array($enDisco)) {
             continue;
         }
-        foreach (array_intersect_key($rutas, array_flip($enDisco)) as $ruta => $firma) {
-            $url = rtrim($sitio->url, '/') . '/' . $ruta;
+        $porMirar = array_intersect_key($rutas, array_flip($enDisco));
+        // Exportaciones de WebToffee que el worker (>= 2.16) ve en el disco: un CSV/XML/JSON de verdad, no una página HTML.
+        foreach (preg_grep('~^wp-content/(uploads/)?webtoffee_export/[^/]+\.(csv|xml|json)$~', $enDisco) as $ruta) {
+            $porMirar[$ruta] = '/\A(?!\s*<(!doctype|html))\s*\S/i';
+        }
+        foreach ($porMirar as $ruta => $firma) {
+            $url = rtrim($sitio->url, '/') . '/' . implode('/', array_map('rawurlencode', explode('/', $ruta)));
             try {
                 // Solo los primeros KB: un debug.log puede pesar cientos de MB
                 $r = Http::timeout(15)->withoutRedirecting()->withUserAgent('watchWP')->withOptions(['stream' => true])->get($url);
